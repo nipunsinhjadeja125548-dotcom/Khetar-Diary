@@ -49,7 +49,6 @@
                     android:id="@+id/etName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/farm_name_hint"
                     android:importantForAutofill="no"
                     android:inputType="textCapSentences"
                     android:maxLines="1" />
@@ -73,7 +72,6 @@
                         android:id="@+id/etArea"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="@string/farm_area_hint"
                         android:importantForAutofill="no"
                         android:inputType="numberDecimal"
                         android:maxLines="1" />
@@ -108,7 +106,6 @@
                     android:id="@+id/etVillage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/farm_village_hint"
                     android:importantForAutofill="no"
                     android:inputType="textCapWords"
                     android:maxLines="1" />
@@ -126,7 +123,6 @@
                     android:id="@+id/etNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/farm_note_hint"
                     android:importantForAutofill="no"
                     android:inputType="textMultiLine|textCapSentences"
                     android:minLines="2" />

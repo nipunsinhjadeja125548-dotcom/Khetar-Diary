@@ -112,7 +112,8 @@ public class TransactionEditActivity extends BaseActivity {
         boxIncome.setVisibility(isExpense ? View.GONE : View.VISIBLE);
         boxVoice.setVisibility(isExpense ? View.VISIBLE : View.GONE);
         tilType.setVisibility(isExpense ? View.VISIBLE : View.GONE);
-        etNote.setHint(isExpense ? R.string.tx_note_hint : R.string.tx_income_note_hint);
+        TextInputLayout tilNote = findViewById(R.id.tilNote);
+        tilNote.setPlaceholderText(getString(isExpense ? R.string.tx_note_hint : R.string.tx_income_note_hint));
 
         date = Dates.today();
         etDate.setText(Fmt.date(date));

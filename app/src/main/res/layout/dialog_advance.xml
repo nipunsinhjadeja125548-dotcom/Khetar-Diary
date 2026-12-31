@@ -19,7 +19,6 @@
             android:id="@+id/etAdvanceAmount"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/tx_amount_hint"
             android:importantForAutofill="no"
             android:inputType="numberDecimal"
             android:maxLines="1" />
@@ -55,7 +54,6 @@
             android:id="@+id/etAdvanceNote"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/tx_note_hint"
             android:importantForAutofill="no"
             android:inputType="textCapSentences"
             android:maxLines="2" />

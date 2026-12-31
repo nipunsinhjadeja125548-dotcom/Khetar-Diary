@@ -122,7 +122,6 @@
                         android:id="@+id/etQuantity"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="@string/tx_quantity_hint"
                         android:importantForAutofill="no"
                         android:inputType="numberDecimal"
                         android:maxLines="1" />
@@ -141,7 +140,6 @@
                         android:id="@+id/etRate"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="@string/tx_rate_hint"
                         android:importantForAutofill="no"
                         android:inputType="numberDecimal"
                         android:maxLines="1" />
@@ -160,7 +158,6 @@
                     android:id="@+id/etAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/tx_amount_hint"
                     android:importantForAutofill="no"
                     android:inputType="numberDecimal"
                     android:maxLines="1" />
@@ -232,7 +229,6 @@
                     android:id="@+id/etNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/tx_note_hint"
                     android:importantForAutofill="no"
                     android:inputType="textMultiLine|textCapSentences"
                     android:minLines="2" />
