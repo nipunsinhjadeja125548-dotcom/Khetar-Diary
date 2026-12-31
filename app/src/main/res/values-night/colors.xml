@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 dark palette -->
+    <color name="colorPrimary">#8FD98A</color>
+    <color name="colorOnPrimary">#00390F</color>
+    <color name="colorPrimaryContainer">#1B5E20</color>
+    <color name="colorOnPrimaryContainer">#B7F2B4</color>
+    <color name="colorSecondary">#E6C36A</color>
+    <color name="colorOnSecondary">#3E2E00</color>
+    <color name="colorSecondaryContainer">#584400</color>
+    <color name="colorOnSecondaryContainer">#FFE08B</color>
+    <color name="colorTertiary">#66DBCB</color>
+    <color name="colorOnTertiary">#003731</color>
+    <color name="colorTertiaryContainer">#005048</color>
+    <color name="colorOnTertiaryContainer">#9FF2E4</color>
+    <color name="colorError">#FFB4AB</color>
+    <color name="colorOnError">#690005</color>
+    <color name="colorErrorContainer">#93000A</color>
+    <color name="colorOnErrorContainer">#FFDAD6</color>
+    <color name="colorBackground">#10140E</color>
+    <color name="colorOnBackground">#E1E3DB</color>
+    <color name="colorSurface">#10140E</color>
+    <color name="colorOnSurface">#E1E3DB</color>
+    <color name="colorSurfaceVariant">#42493E</color>
+    <color name="colorOnSurfaceVariant">#C2C9BB</color>
+    <color name="colorOutline">#8C9386</color>
+    <color name="colorOutlineVariant">#42493E</color>
+    <color name="colorSurfaceContainerLowest">#0B0F0A</color>
+    <color name="colorSurfaceContainerLow">#191D17</color>
+    <color name="colorSurfaceContainer">#1D211B</color>
+    <color name="colorSurfaceContainerHigh">#272B25</color>
+    <color name="colorSurfaceContainerHighest">#323630</color>
+
+    <!-- Extra semantic colors -->
+    <color name="greenSplash">#1B5E20</color>
+    <color name="amountIncome">#7CD98F</color>
+    <color name="amountExpense">#FF8A80</color>
+    <color name="amountNeutral">#C2C9BB</color>
+    <color name="statusPaid">#7CD98F</color>
+    <color name="statusUnpaid">#FFB74D</color>
+    <color name="avatarBg">#1B5E20</color>
+    <color name="avatarText">#C8F5C5</color>
+    <color name="overlayScrim">#99000000</color>
+</resources>
