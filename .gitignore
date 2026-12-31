@@ -8,3 +8,8 @@
 .externalNativeBuild
 .cxx
 /app/build
+
+# Release signing (keep private)
+keystore.properties
+keystore/
+*.jks
