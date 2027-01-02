@@ -2,9 +2,12 @@ package com.khetardiary.app.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.TextView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -14,6 +17,7 @@ import com.khetardiary.app.R;
 import com.khetardiary.app.data.Crop;
 import com.khetardiary.app.data.Farm;
 import com.khetardiary.app.util.Bg;
+import com.khetardiary.app.util.CropTemplates;
 import com.khetardiary.app.util.Dates;
 import com.khetardiary.app.util.Fmt;
 
@@ -35,8 +39,9 @@ public class AddCropActivity extends BaseActivity {
     private int seasonIndex = 0;
     private long startDate;
 
-    private TextInputLayout tilName;
-    private EditText etName, etStartDate;
+    private TextInputLayout tilName, tilBudget;
+    private EditText etName, etStartDate, etBudget;
+    private TextView tvBudgetSuggest;
     private MaterialAutoCompleteTextView actFarm, actSeason;
 
     @Override
@@ -50,10 +55,25 @@ public class AddCropActivity extends BaseActivity {
         ((MaterialToolbar) findViewById(R.id.toolbar)).setTitle(cropId == 0 ? R.string.crop_add : R.string.crop_edit);
 
         tilName = findViewById(R.id.tilName);
+        tilBudget = findViewById(R.id.tilBudget);
         etName = findViewById(R.id.etName);
         etStartDate = findViewById(R.id.etStartDate);
+        etBudget = findViewById(R.id.etBudget);
+        tvBudgetSuggest = findViewById(R.id.tvBudgetSuggest);
         actFarm = findViewById(R.id.actFarm);
         actSeason = findViewById(R.id.actSeason);
+
+        etName.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(Editable s) { updateBudgetSuggestion(); }
+        });
+        tvBudgetSuggest.setOnClickListener(v -> {
+            if (tvBudgetSuggest.getTag() instanceof Double) {
+                double v2 = (Double) tvBudgetSuggest.getTag();
+                if (v2 > 0) etBudget.setText(Fmt.num(v2));
+            }
+        });
 
         startDate = Dates.today();
         etStartDate.setText(Fmt.date(startDate));
@@ -71,7 +91,10 @@ public class AddCropActivity extends BaseActivity {
         actSeason.setText(seasonLabels.get(0), false);
 
         actFarm.setInputType(InputType.TYPE_NULL);
-        actFarm.setOnItemClickListener((p, v, pos, id) -> selectedFarmIndex = pos);
+        actFarm.setOnItemClickListener((p, v, pos, id) -> {
+            selectedFarmIndex = pos;
+            updateBudgetSuggestion();
+        });
 
         findViewById(R.id.btnSave).setOnClickListener(v -> save());
 
@@ -128,12 +151,36 @@ public class AddCropActivity extends BaseActivity {
                 if (selectedFarmIndex < 0) selectedFarmIndex = 0;
                 actFarm.setText(farmLabels.get(selectedFarmIndex), false);
                 actSeason.setText(Fmt.season(this, seasonKeys[seasonIndex]), false);
+                if (c != null && c.budget > 0) etBudget.setText(Fmt.num(c.budget));
+                updateBudgetSuggestion();
             });
         });
     }
 
+    private void updateBudgetSuggestion() {
+        if (tvBudgetSuggest == null || farms.isEmpty()) return;
+        if (selectedFarmIndex < 0 || selectedFarmIndex >= farms.size()) {
+            tvBudgetSuggest.setVisibility(TextView.GONE);
+            return;
+        }
+        Farm farm = farms.get(selectedFarmIndex);
+        String name = etName.getText() == null ? "" : etName.getText().toString();
+        double suggested = CropTemplates.suggestedBudget(name, farm);
+        if (suggested <= 0) {
+            tvBudgetSuggest.setVisibility(TextView.GONE);
+            return;
+        }
+        double acres = CropTemplates.toAcres(farm.area, farm.unit);
+        double perAcre = CropTemplates.budgetPerAcre(name);
+        tvBudgetSuggest.setTag(suggested);
+        tvBudgetSuggest.setText(getString(R.string.crop_budget_suggest,
+                Fmt.money(suggested), Fmt.money(perAcre), Fmt.num(acres)));
+        tvBudgetSuggest.setVisibility(TextView.VISIBLE);
+    }
+
     private void save() {
         tilName.setError(null);
+        tilBudget.setError(null);
         String name = Fmt.clean(etName.getText().toString());
         if (name.isEmpty()) {
             tilName.setError(getString(R.string.crop_name_required));
@@ -145,15 +192,31 @@ public class AddCropActivity extends BaseActivity {
             return;
         }
 
+        double budget = 0;
+        if (!Fmt.clean(etBudget.getText().toString()).isEmpty()) {
+            budget = parseNumber(etBudget);
+            if (Double.isNaN(budget) || budget < 0) {
+                tilBudget.setError(getString(R.string.error_invalid_amount));
+                etBudget.requestFocus();
+                return;
+            }
+        }
+
         Crop c = editing != null ? editing : new Crop();
         c.name = name;
         c.farmId = farms.get(selectedFarmIndex).id;
         c.season = seasonKeys[seasonIndex];
         c.startDate = startDate;
+        c.budget = budget;
 
         Bg.io(() -> {
-            if (c.id == 0) dao.insertCrop(c);
-            else dao.updateCrop(c);
+            if (c.id == 0) {
+                long newId = dao.insertCrop(c);
+                c.id = (int) newId;
+                CropTemplates.generateDefaultTasks(this, dao, c);
+            } else {
+                dao.updateCrop(c);
+            }
             Bg.ui(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 toast(R.string.saved);

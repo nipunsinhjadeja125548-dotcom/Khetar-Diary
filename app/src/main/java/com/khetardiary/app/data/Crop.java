@@ -21,4 +21,6 @@ public class Crop {
     public String season;
     @ColumnInfo(name = "start_date")
     public long startDate;
+    /** Planned budget for this crop (0 = not set). */
+    public double budget;
 }

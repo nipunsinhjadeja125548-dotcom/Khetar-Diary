@@ -484,6 +484,15 @@
                     app:icon="@drawable/ic_share"
                     app:iconSize="18dp" />
             </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnShareWhatsapp"
+                style="@style/Widget.Khetar.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/report_share_whatsapp"
+                app:icon="@drawable/ic_share" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

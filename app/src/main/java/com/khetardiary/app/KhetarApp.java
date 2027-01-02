@@ -10,6 +10,8 @@ import android.os.Build;
 import android.os.Bundle;
 
 import com.khetardiary.app.ui.PinLockActivity;
+import com.khetardiary.app.util.AutoBackup;
+import com.khetardiary.app.util.DueScheduler;
 import com.khetardiary.app.util.LocaleHelper;
 import com.khetardiary.app.util.Prefs;
 import com.khetardiary.app.util.ReminderReceiver;
@@ -33,8 +35,15 @@ public class KhetarApp extends Application {
                         loc.getString(R.string.reminder_channel_name), NotificationManager.IMPORTANCE_HIGH);
                 ch.setDescription(loc.getString(R.string.reminder_channel_desc));
                 nm.createNotificationChannel(ch);
+
+                NotificationChannel dueCh = new NotificationChannel(ReminderReceiver.DUE_CHANNEL_ID,
+                        loc.getString(R.string.due_channel_name), NotificationManager.IMPORTANCE_HIGH);
+                dueCh.setDescription(loc.getString(R.string.due_channel_desc));
+                nm.createNotificationChannel(dueCh);
             }
         }
+        AutoBackup.schedule(this);
+        DueScheduler.rescheduleAll(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity a, Bundle b) {

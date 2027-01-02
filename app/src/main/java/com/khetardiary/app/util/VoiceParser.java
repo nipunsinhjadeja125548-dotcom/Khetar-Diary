@@ -20,17 +20,18 @@ public final class VoiceParser {
 
     private static final Pattern NUMBER = Pattern.compile("\\d+(?:\\.\\d+)?");
     private static final char[] GU_DIGITS = {'૦', '૧', '૨', '૩', '૪', '૫', '૬', '૭', '૮', '૯'};
+    private static final char[] HI_DIGITS = {'०', '१', '२', '३', '४', '५', '६', '७', '८', '९'};
 
     /** Type key followed by keywords. First matching group wins, so order matters. */
     private static final String[][] KEYWORDS = {
-            {"seeds", "seed", "seeds", "બિયારણ", "બીજ", "બિયા", "બિયાણ"},
-            {"fertilizer", "fertilizer", "fertiliser", "urea", "dap", "ખાતર", "યુરિયા", "ડીએપી"},
-            {"medicine", "medicine", "pesticide", "spray", "દવા", "જંતુનાશક", "છંટકાવ", "ઝેર"},
-            {"labour", "labour", "labor", "wages", "મજૂરી", "મજુરી", "મજૂર", "પગાર", "રોજી"},
-            {"irrigation", "irrigation", "water", "pump", "પિયત", "સિંચાઈ", "પાણી", "પંપ"},
-            {"equipment", "tractor", "machine", "machinery", "equipment", "harvester", "ટ્રેક્ટર", "મશીન", "ઓજાર", "સાધન", "ખેડ", "વાવ"},
-            {"transport", "transport", "diesel", "petrol", "ટ્રાન્સપોર્ટ", "ટ્રાન્સફર", "ભાડું", "ભાડુ", "વાહન", "ડીઝલ", "પેટ્રોલ", "ટેમ્પો"},
-            {"land", "rent", "land", "જમીન", "ભાડું", "ભાડુ", "રેન્ટ"}
+            {"seeds", "seed", "seeds", "બિયારણ", "બીજ", "બિયા", "બિયાણ", "बीज", "बियारण"},
+            {"fertilizer", "fertilizer", "fertiliser", "urea", "dap", "ખાતર", "યુરિયા", "ડીએપી", "खाद", "उर्वरक", "यूरिया"},
+            {"medicine", "medicine", "pesticide", "spray", "દવા", "જંતુનાશક", "છંટકાવ", "ઝેર", "दवा", "दवाई", "कीटनाशक", "छिड़काव"},
+            {"labour", "labour", "labor", "wages", "મજૂરી", "મજુરી", "મજૂર", "પગાર", "રોજી", "मजदूरी", "मज़दूरी", "मजदूर", "मज़दूर"},
+            {"irrigation", "irrigation", "water", "pump", "પિયત", "સિંચાઈ", "પાણી", "પંપ", "सिंचाई", "पानी", "पंप"},
+            {"equipment", "tractor", "machine", "machinery", "equipment", "harvester", "ટ્રેક્ટર", "મશીન", "ઓજાર", "સાધન", "ખેડ", "વાવ", "ट्रैक्टर", "मशीन", "औजार", "हल"},
+            {"transport", "transport", "diesel", "petrol", "ટ્રાન્સપોર્ટ", "ટ્રાન્સફર", "ભાડું", "ભાડુ", "વાહન", "ડીઝલ", "પેટ્રોલ", "ટેમ્પો", "ट्रांसपोर्ट", "डीजल", "पेट्रोल", "टेंपो"},
+            {"land", "rent", "land", "જમીન", "ભાડું", "ભાડુ", "રેન્ટ", "जमीन", "किराया", "भाड़ा"}
     };
 
     private VoiceParser() {
@@ -182,6 +183,13 @@ public final class VoiceParser {
         put(m, 1000, "હજાર");
         put(m, 100000, "લાખ", "લાખો");
 
+        // Hindi (common spoken amounts)
+        put(m, 1, "एक"); put(m, 2, "दो"); put(m, 3, "तीन"); put(m, 4, "चार"); put(m, 5, "पांच", "पाँच");
+        put(m, 6, "छह", "छः"); put(m, 7, "सात"); put(m, 8, "आठ"); put(m, 9, "नौ"); put(m, 10, "दस");
+        put(m, 20, "बीस"); put(m, 30, "तीस"); put(m, 40, "चालीस"); put(m, 50, "पचास");
+        put(m, 60, "साठ"); put(m, 70, "सत्तर"); put(m, 80, "अस्सी"); put(m, 90, "नब्बे");
+        put(m, 100, "सौ"); put(m, 1000, "हजार", "हज़ार"); put(m, 100000, "लाख");
+
         words = m;
         return m;
     }
@@ -192,6 +200,7 @@ public final class VoiceParser {
         String text = raw.toLowerCase();
         for (int i = 0; i < 10; i++) {
             text = text.replace(GU_DIGITS[i], (char) ('0' + i));
+            text = text.replace(HI_DIGITS[i], (char) ('0' + i));
         }
         // "1,500" -> "1500"
         StringBuilder sb = new StringBuilder();
@@ -220,12 +229,24 @@ public final class VoiceParser {
     }
 
     static double extractAmount(String text) {
-        // 1) plain digits: take the largest number in the sentence
+        // 0) Special Gujarati / Hindi fractions ("અઢી હજાર" = 2500, "દોઢ હજાર" = 1500, "સવા હજાર" = 1250)
+        String compact = text.replaceAll("\\s+", " ").trim();
+        if (compact.contains("અઢી હજાર") || compact.contains("અઢી હજાર") || compact.contains("ढाई हजार")) return 2500;
+        if (compact.contains("દોઢ હજાર") || compact.contains("डेढ़ हजार") || compact.contains("डेढ हजार")) return 1500;
+        if (compact.contains("સવા હજાર") || compact.contains("सवा हजार")) return 1250;
+        if (compact.contains("પોણા બે હજાર") || compact.contains("पौने दो हजार")) return 1750;
+        if (compact.contains("પોણું હજાર") || compact.contains("पौने हजार")) return 750;
+
+        // 1) digits, also handling a unit word right after the digits ("2 હજાર", "1.5 લાખ")
         Matcher m = NUMBER.matcher(text);
         double best = 0;
         while (m.find()) {
             try {
                 double v = Double.parseDouble(m.group());
+                String rest = text.substring(m.end()).trim();
+                if (rest.startsWith("હજાર") || rest.startsWith("thousand") || rest.startsWith("हजार")) v *= 1000;
+                else if (rest.startsWith("લાખ") || rest.startsWith("lakh") || rest.startsWith("लाख")) v *= 100000;
+                else if (rest.startsWith("સો") || rest.startsWith("hundred") || rest.startsWith("सौ")) v *= 100;
                 if (v > best) best = v;
             } catch (NumberFormatException ignored) {
             }

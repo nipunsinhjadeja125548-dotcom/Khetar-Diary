@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_expense"
+        android:shortcutId="add_expense"
+        android:shortcutLongLabel="@string/shortcut_expense_short"
+        android:shortcutShortLabel="@string/shortcut_expense_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.khetardiary.app.ui.ShortcutActivity"
+            android:targetPackage="com.khetardiary.app">
+            <extra android:name="dest" android:value="expense" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_income"
+        android:shortcutId="add_income"
+        android:shortcutLongLabel="@string/shortcut_income_short"
+        android:shortcutShortLabel="@string/shortcut_income_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.khetardiary.app.ui.ShortcutActivity"
+            android:targetPackage="com.khetardiary.app">
+            <extra android:name="dest" android:value="income" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_chart"
+        android:shortcutId="report"
+        android:shortcutLongLabel="@string/shortcut_report_short"
+        android:shortcutShortLabel="@string/shortcut_report_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.khetardiary.app.ui.ShortcutActivity"
+            android:targetPackage="com.khetardiary.app">
+            <extra android:name="dest" android:value="report" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_people"
+        android:shortcutId="labour"
+        android:shortcutLongLabel="@string/shortcut_labour_short"
+        android:shortcutShortLabel="@string/shortcut_labour_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.khetardiary.app.ui.ShortcutActivity"
+            android:targetPackage="com.khetardiary.app">
+            <extra android:name="dest" android:value="labour" />
+        </intent>
+    </shortcut>
+</shortcuts>

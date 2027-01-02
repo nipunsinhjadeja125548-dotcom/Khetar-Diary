@@ -4,18 +4,27 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.view.View;
 import android.widget.TextView;
+
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.khetardiary.app.R;
+import com.khetardiary.app.util.AutoBackup;
 import com.khetardiary.app.util.BackupManager;
 import com.khetardiary.app.util.Bg;
+import com.khetardiary.app.util.CsvExporter;
 import com.khetardiary.app.util.Fmt;
+import com.khetardiary.app.util.Prefs;
 import com.khetardiary.app.util.SimpleAdapter;
 
 import java.io.ByteArrayOutputStream;
@@ -31,9 +40,12 @@ import java.util.Locale;
 public class BackupRestoreActivity extends BaseActivity {
 
     private static final int REQ_OPEN = 401;
+    private static final int REQ_TREE = 402;
+    private static final int REQ_CREATE_CSV = 403;
 
-    private MaterialButton btnCreateBackup, btnRestoreFile;
-    private TextView tvBackupsEmpty;
+    private MaterialButton btnCreateBackup, btnRestoreFile, btnPickFolder, btnClearFolder, btnExportCsv;
+    private MaterialSwitch switchAutoBackup;
+    private TextView tvBackupsEmpty, tvAutoFolder;
     private SimpleAdapter<File> adapter;
 
     @Override
@@ -44,6 +56,11 @@ public class BackupRestoreActivity extends BaseActivity {
 
         btnCreateBackup = findViewById(R.id.btnCreateBackup);
         btnRestoreFile = findViewById(R.id.btnRestoreFile);
+        btnPickFolder = findViewById(R.id.btnPickFolder);
+        btnClearFolder = findViewById(R.id.btnClearFolder);
+        btnExportCsv = findViewById(R.id.btnExportCsv);
+        switchAutoBackup = findViewById(R.id.switchAutoBackup);
+        tvAutoFolder = findViewById(R.id.tvAutoFolder);
         tvBackupsEmpty = findViewById(R.id.tvBackupsEmpty);
         RecyclerView rvBackups = findViewById(R.id.rvBackups);
 
@@ -53,12 +70,68 @@ public class BackupRestoreActivity extends BaseActivity {
 
         btnCreateBackup.setOnClickListener(v -> createBackup());
         btnRestoreFile.setOnClickListener(v -> pickFile());
+        btnPickerInit();
+    }
+
+    private void btnPickerInit() {
+        btnPickFolder.setOnClickListener(v -> pickBackupFolder());
+        btnClearFolder.setOnClickListener(v -> {
+            Prefs.setBackupTreeUri(this, "");
+            updateAutoUi();
+            toast(R.string.deleted);
+        });
+        btnExportCsv.setOnClickListener(v -> exportCsv());
+        switchAutoBackup.setOnCheckedChangeListener((b, checked) -> {
+            if (b.isPressed()) {
+                Prefs.setAutoBackupEnabled(this, checked);
+                AutoBackup.schedule(this);
+            }
+        });
+        updateAutoUi();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        updateAutoUi();
         loadList();
+    }
+
+    private void updateAutoUi() {
+        if (switchAutoBackup == null) return;
+        switchAutoBackup.setChecked(Prefs.isAutoBackupEnabled(this));
+        String tree = Prefs.getBackupTreeUri(this);
+        if (tree == null || tree.isEmpty()) {
+            tvAutoFolder.setText(R.string.backup_auto_folder_none);
+            btnClearFolder.setVisibility(View.GONE);
+        } else {
+            tvAutoFolder.setText(R.string.backup_auto_folder_set);
+            btnClearFolder.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void pickBackupFolder() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(i, REQ_TREE);
+        } catch (Exception e) {
+            toast(R.string.error_generic);
+        }
+    }
+
+    private void exportCsv() {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("text/csv");
+        String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(new Date());
+        i.putExtra(Intent.EXTRA_TITLE, "khetar_diary_" + stamp + ".csv");
+        try {
+            startActivityForResult(i, REQ_CREATE_CSV);
+        } catch (Exception e) {
+            toast(R.string.backup_csv_error);
+        }
     }
 
     private void loadList() {
@@ -139,6 +212,42 @@ public class BackupRestoreActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQ_TREE) {
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+            Uri uri = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (Exception ignored) {
+            }
+            Prefs.setBackupTreeUri(this, uri.toString());
+            updateAutoUi();
+            return;
+        }
+
+        if (requestCode == REQ_CREATE_CSV) {
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+            final Uri uri = data.getData();
+            Bg.io(() -> {
+                boolean ok = false;
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out != null) {
+                        CsvExporter.writeTo(out, getApplicationContext(), dao);
+                        ok = true;
+                    }
+                } catch (Exception e) {
+                    ok = false;
+                }
+                final boolean fOk = ok;
+                Bg.ui(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    toast(fOk ? R.string.saved : R.string.backup_csv_error);
+                });
+            });
+            return;
+        }
+
         if (requestCode != REQ_OPEN || resultCode != Activity.RESULT_OK
                 || data == null || data.getData() == null) return;
 

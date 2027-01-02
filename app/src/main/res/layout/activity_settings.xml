@@ -94,23 +94,35 @@
                         android:id="@+id/rgLanguage"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="horizontal">
+                        android:layout_marginTop="4dp"
+                        android:orientation="vertical">
 
                         <RadioButton
                             android:id="@+id/rbEnglish"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:text="@string/language_english"
                             android:textSize="15sp" />
 
                         <RadioButton
                             android:id="@+id/rbGujarati"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:text="@string/language_gujarati"
+                            android:textSize="15sp" />
+
+                        <RadioButton
+                            android:id="@+id/rbHindi"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/language_hindi"
+                            android:textSize="15sp" />
+
+                        <RadioButton
+                            android:id="@+id/rbMarathi"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/language_marathi"
                             android:textSize="15sp" />
                     </RadioGroup>
                 </LinearLayout>

@@ -5,7 +5,7 @@ import android.content.res.Configuration;
 
 import java.util.Locale;
 
-/** Applies the chosen app language (English / Gujarati) to any Context. */
+/** Applies the chosen app language (English / Gujarati / Hindi / Marathi) to any Context. */
 public final class LocaleHelper {
 
     private LocaleHelper() {
@@ -22,6 +22,11 @@ public final class LocaleHelper {
 
     /** BCP-47 tag used for the speech recognizer. */
     public static String speechTag(Context c) {
-        return "gu".equals(Prefs.getLanguage(c)) ? "gu-IN" : "en-IN";
+        switch (Prefs.getLanguage(c)) {
+            case "gu": return "gu-IN";
+            case "hi": return "hi-IN";
+            case "mr": return "mr-IN";
+            default: return "en-IN";
+        }
     }
 }

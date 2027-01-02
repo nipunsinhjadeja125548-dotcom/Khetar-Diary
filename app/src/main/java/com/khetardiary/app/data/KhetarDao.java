@@ -259,7 +259,190 @@ public interface KhetarDao {
     @Query("SELECT * FROM partners")
     List<Partner> getAllPartners();
 
+    // ------------------------------------------------------------------ Party ledger
+    @Insert
+    long insertParty(Party party);
+
+    @Update
+    void updateParty(Party party);
+
+    @Delete
+    void deleteParty(Party party);
+
+    @Query("SELECT * FROM parties WHERE id = :id")
+    Party getParty(int id);
+
+    @Query("SELECT * FROM parties ORDER BY name COLLATE NOCASE")
+    List<Party> getAllParties();
+
+    @Insert
+    long insertPartyEntry(PartyEntry entry);
+
+    @Update
+    void updatePartyEntry(PartyEntry entry);
+
+    @Delete
+    void deletePartyEntry(PartyEntry entry);
+
+    @Query("SELECT * FROM party_entries WHERE id = :id")
+    PartyEntry getPartyEntry(int id);
+
+    @Query("SELECT * FROM party_entries WHERE party_id = :partyId ORDER BY date DESC, id DESC")
+    List<PartyEntry> getPartyEntries(int partyId);
+
+    @Query("SELECT * FROM party_entries ORDER BY date DESC, id DESC")
+    List<PartyEntry> getAllPartyEntries();
+
+    // ------------------------------------------------------------------ Crop calendar
+    @Insert
+    long insertCalendarTask(CalendarTask task);
+
+    @Update
+    void updateCalendarTask(CalendarTask task);
+
+    @Delete
+    void deleteCalendarTask(CalendarTask task);
+
+    @Query("SELECT * FROM calendar_tasks WHERE id = :id")
+    CalendarTask getCalendarTask(int id);
+
+    @Query("SELECT * FROM calendar_tasks ORDER BY date ASC, id ASC")
+    List<CalendarTask> getAllCalendarTasks();
+
+    @Query("SELECT * FROM calendar_tasks WHERE crop_id = :cropId ORDER BY date ASC, id ASC")
+    List<CalendarTask> getTasksByCrop(int cropId);
+
+    // ------------------------------------------------------------------ Stock
+    @Insert
+    long insertStockItem(StockItem item);
+
+    @Update
+    void updateStockItem(StockItem item);
+
+    @Delete
+    void deleteStockItem(StockItem item);
+
+    @Query("SELECT * FROM stock_items WHERE id = :id")
+    StockItem getStockItem(int id);
+
+    @Query("SELECT * FROM stock_items ORDER BY name COLLATE NOCASE")
+    List<StockItem> getAllStockItems();
+
+    @Insert
+    long insertStockMove(StockMove move);
+
+    @Delete
+    void deleteStockMove(StockMove move);
+
+    @Query("SELECT * FROM stock_moves WHERE item_id = :itemId ORDER BY date DESC, id DESC")
+    List<StockMove> getStockMoves(int itemId);
+
+    @Query("SELECT * FROM stock_moves ORDER BY date DESC, id DESC")
+    List<StockMove> getAllStockMoves();
+
+    // ------------------------------------------------------------------ Loans
+    @Insert
+    long insertLoan(Loan loan);
+
+    @Update
+    void updateLoan(Loan loan);
+
+    @Delete
+    void deleteLoan(Loan loan);
+
+    @Query("SELECT * FROM loans WHERE id = :id")
+    Loan getLoan(int id);
+
+    @Query("SELECT * FROM loans ORDER BY start_date DESC, id DESC")
+    List<Loan> getAllLoans();
+
+    @Insert
+    long insertLoanPayment(LoanPayment payment);
+
+    @Delete
+    void deleteLoanPayment(LoanPayment payment);
+
+    @Query("SELECT * FROM loan_payments WHERE loan_id = :loanId ORDER BY date DESC, id DESC")
+    List<LoanPayment> getLoanPayments(int loanId);
+
+    @Query("SELECT * FROM loan_payments ORDER BY date DESC, id DESC")
+    List<LoanPayment> getAllLoanPayments();
+
+    // ------------------------------------------------------------------ Insurance / subsidy
+    @Insert
+    long insertInsurance(Insurance item);
+
+    @Update
+    void updateInsurance(Insurance item);
+
+    @Delete
+    void deleteInsurance(Insurance item);
+
+    @Query("SELECT * FROM insurances WHERE id = :id")
+    Insurance getInsurance(int id);
+
+    @Query("SELECT * FROM insurances ORDER BY date DESC, id DESC")
+    List<Insurance> getAllInsurances();
+
+    // ------------------------------------------------------------------ Lease
+    @Insert
+    long insertLease(Lease lease);
+
+    @Update
+    void updateLease(Lease lease);
+
+    @Delete
+    void deleteLease(Lease lease);
+
+    @Query("SELECT * FROM leases WHERE id = :id")
+    Lease getLease(int id);
+
+    @Query("SELECT * FROM leases ORDER BY start_date DESC, id DESC")
+    List<Lease> getAllLeases();
+
+    @Insert
+    long insertLeasePayment(LeasePayment payment);
+
+    @Delete
+    void deleteLeasePayment(LeasePayment payment);
+
+    @Query("SELECT * FROM lease_payments WHERE lease_id = :leaseId ORDER BY date DESC, id DESC")
+    List<LeasePayment> getLeasePayments(int leaseId);
+
+    @Query("SELECT * FROM lease_payments ORDER BY date DESC, id DESC")
+    List<LeasePayment> getAllLeasePayments();
+
     // ------------------------------------------------------------------ Clear (restore / reset)
+    @Query("DELETE FROM lease_payments")
+    void clearLeasePayments();
+
+    @Query("DELETE FROM leases")
+    void clearLeases();
+
+    @Query("DELETE FROM insurances")
+    void clearInsurances();
+
+    @Query("DELETE FROM loan_payments")
+    void clearLoanPayments();
+
+    @Query("DELETE FROM loans")
+    void clearLoans();
+
+    @Query("DELETE FROM stock_moves")
+    void clearStockMoves();
+
+    @Query("DELETE FROM stock_items")
+    void clearStockItems();
+
+    @Query("DELETE FROM calendar_tasks")
+    void clearCalendarTasks();
+
+    @Query("DELETE FROM party_entries")
+    void clearPartyEntries();
+
+    @Query("DELETE FROM parties")
+    void clearParties();
+
     @Query("DELETE FROM partners")
     void clearPartners();
 
@@ -292,6 +475,16 @@ public interface KhetarDao {
 
     /** Deletes every row from every table (children first). Must run inside a transaction. */
     default void clearAll() {
+        clearLeasePayments();
+        clearLeases();
+        clearInsurances();
+        clearLoanPayments();
+        clearLoans();
+        clearStockMoves();
+        clearStockItems();
+        clearCalendarTasks();
+        clearPartyEntries();
+        clearParties();
         clearPartners();
         clearPhotos();
         clearReminders();

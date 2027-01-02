@@ -1,9 +1,14 @@
 package com.khetardiary.app.ui;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -13,8 +18,11 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
@@ -28,10 +36,14 @@ import com.khetardiary.app.data.Expense;
 import com.khetardiary.app.data.Income;
 import com.khetardiary.app.util.Bg;
 import com.khetardiary.app.util.Dates;
+import com.khetardiary.app.util.DueScheduler;
 import com.khetardiary.app.util.Fmt;
 import com.khetardiary.app.util.LocaleHelper;
 import com.khetardiary.app.util.VoiceParser;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,6 +55,9 @@ public class TransactionEditActivity extends BaseActivity {
     public static final String EXTRA_ID = "id";
 
     private static final int REQ_MIC = 101;
+    private static final int REQ_CAPTURE = 111;
+    private static final int REQ_PICK = 112;
+    private static final int REQ_NOTIF = 113;
 
     private boolean isExpense;
     private int prefillCropId;
@@ -53,8 +68,18 @@ public class TransactionEditActivity extends BaseActivity {
     private String[] typeKeys;
     private int selectedTypeIndex = 0;
     private long date;
+    private long dueDate;
     private Expense editingExpense;
     private Income editingIncome;
+    private String pendingPhotoPath;
+    private String originalPhotoPath;
+    private String capturePhotoPath;
+    private boolean savedSuccessfully;
+    private TextInputLayout tilDueDate;
+    private EditText etDueDate;
+    private MaterialButton btnClearDue;
+    private ImageView ivReceipt;
+    private MaterialButton btnPhotoRemove;
 
     private TextInputLayout tilCrop, tilType, tilAmount;
     private MaterialAutoCompleteTextView actCrop, actType;
@@ -104,6 +129,32 @@ public class TransactionEditActivity extends BaseActivity {
         tvVoiceHint = findViewById(R.id.tvVoiceHint);
         btnSpeak = findViewById(R.id.btnSpeak);
         togglePayment = findViewById(R.id.togglePayment);
+        tilDueDate = findViewById(R.id.tilDueDate);
+        etDueDate = findViewById(R.id.etDueDate);
+        btnClearDue = findViewById(R.id.btnClearDue);
+        ivReceipt = findViewById(R.id.ivReceipt);
+        btnPhotoRemove = findViewById(R.id.btnPhotoRemove);
+
+        etDueDate.setOnClickListener(v -> Dates.pickDate(this,
+                dueDate > 0 ? dueDate : Dates.today(), ms -> {
+                    dueDate = Dates.normalize(ms);
+                    updateDueUi();
+                    if (android.os.Build.VERSION.SDK_INT >= 33
+                            && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+                    }
+                }));
+        btnClearDue.setOnClickListener(v -> {
+            dueDate = 0;
+            updateDueUi();
+        });
+        findViewById(R.id.btnPhotoCamera).setOnClickListener(v -> launchReceiptCamera());
+        findViewById(R.id.btnPhotoGallery).setOnClickListener(v -> launchReceiptGallery());
+        btnPhotoRemove.setOnClickListener(v -> {
+            pendingPhotoPath = null;
+            refreshReceipt();
+        });
 
         togglePayment.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (isChecked) paymentPaid = checkedId == R.id.btnPaid;
@@ -229,6 +280,11 @@ public class TransactionEditActivity extends BaseActivity {
                     actType.setText(Fmt.expenseType(this, typeKeys[selectedTypeIndex]), false);
                     paymentPaid = !Fmt.isUnpaid(fe.paymentStatus);
                     togglePayment.check(paymentPaid ? R.id.btnPaid : R.id.btnUnpaid);
+                    dueDate = fe.dueDate;
+                    originalPhotoPath = Fmt.isBlank(fe.photoPath) ? null : fe.photoPath;
+                    pendingPhotoPath = originalPhotoPath;
+                    updateDueUi();
+                    refreshReceipt();
                 } else if (finc != null) {
                     editingIncome = finc;
                     etQuantity.setText(finc.quantity > 0 ? Fmt.num(finc.quantity) : "");
@@ -239,9 +295,179 @@ public class TransactionEditActivity extends BaseActivity {
                     etNote.setText(finc.note == null ? "" : finc.note);
                     paymentPaid = !Fmt.isUnpaid(finc.paymentStatus);
                     togglePayment.check(paymentPaid ? R.id.btnPaid : R.id.btnUnpaid);
+                    dueDate = finc.dueDate;
+                    originalPhotoPath = Fmt.isBlank(finc.photoPath) ? null : finc.photoPath;
+                    pendingPhotoPath = originalPhotoPath;
+                    updateDueUi();
+                    refreshReceipt();
                 }
             });
         });
+    }
+
+    private void updateDueUi() {
+        if (etDueDate == null) return;
+        if (dueDate > 0) {
+            etDueDate.setText(Fmt.date(dueDate));
+            btnClearDue.setVisibility(View.VISIBLE);
+        } else {
+            etDueDate.setText(R.string.tx_due_none);
+            btnClearDue.setVisibility(View.GONE);
+        }
+    }
+
+    // ------------------------------------------------------------------ Receipt photo
+
+    private File newReceiptFile() {
+        File dir = new File(getFilesDir(), "photos");
+        if (!dir.exists()) dir.mkdirs();
+        return new File(dir, "receipt_" + System.currentTimeMillis() + ".jpg");
+    }
+
+    private static Bitmap decodeSampled(String path, int reqPx) {
+        if (path == null) return null;
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(path, bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            int sample = 1;
+            while (bounds.outWidth / (sample * 2) >= reqPx && bounds.outHeight / (sample * 2) >= reqPx) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            return BitmapFactory.decodeFile(path, opts);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void refreshReceipt() {
+        if (ivReceipt == null) return;
+        final String path = pendingPhotoPath;
+        if (path == null || path.isEmpty() || !new File(path).exists()) {
+            pendingPhotoPath = null;
+            ivReceipt.setVisibility(View.GONE);
+            ivReceipt.setImageDrawable(null);
+            btnPhotoRemove.setVisibility(View.GONE);
+            return;
+        }
+        btnPhotoRemove.setVisibility(View.VISIBLE);
+        ivReceipt.setTag(path);
+        Bg.io(() -> {
+            Bitmap bm = decodeSampled(path, 720);
+            Bg.ui(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (path.equals(ivReceipt.getTag()) && bm != null) {
+                    ivReceipt.setImageBitmap(bm);
+                    ivReceipt.setVisibility(View.VISIBLE);
+                }
+            });
+        });
+    }
+
+    private void launchReceiptCamera() {
+        try {
+            File file = newReceiptFile();
+            capturePhotoPath = file.getAbsolutePath();
+            Uri uri = FileProvider.getUriForFile(this, FILE_PROVIDER_AUTHORITY, file);
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (i.resolveActivity(getPackageManager()) == null) {
+                toast(R.string.tx_photo_error);
+                deleteCapture();
+                return;
+            }
+            startActivityForResult(i, REQ_CAPTURE);
+        } catch (Exception e) {
+            toast(R.string.tx_photo_error);
+            deleteCapture();
+        }
+    }
+
+    private void deleteCapture() {
+        if (capturePhotoPath != null) {
+            File f = new File(capturePhotoPath);
+            if (f.exists()) f.delete();
+        }
+        capturePhotoPath = null;
+    }
+
+    private void launchReceiptGallery() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.setType("image/*");
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        try {
+            startActivityForResult(Intent.createChooser(i, getString(R.string.tx_photo_gallery)), REQ_PICK);
+        } catch (Exception e) {
+            toast(R.string.tx_photo_error);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_CAPTURE) {
+            String path = capturePhotoPath;
+            capturePhotoPath = null;
+            if (resultCode == Activity.RESULT_OK && path != null) {
+                File f = new File(path);
+                if (f.exists() && f.length() > 0) {
+                    pendingPhotoPath = path;
+                    refreshReceipt();
+                } else {
+                    if (f.exists()) f.delete();
+                    toast(R.string.tx_photo_error);
+                }
+            } else if (path != null) {
+                File f = new File(path);
+                if (f.exists()) f.delete();
+            }
+            return;
+        }
+        if (requestCode == REQ_PICK) {
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+            final Uri uri = data.getData();
+            final File target = newReceiptFile();
+            Bg.io(() -> {
+                boolean ok = false;
+                try (InputStream in = getContentResolver().openInputStream(uri);
+                     FileOutputStream out = new FileOutputStream(target)) {
+                    if (in != null) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        ok = target.length() > 0;
+                    }
+                } catch (Exception e) {
+                    ok = false;
+                }
+                final boolean fOk = ok;
+                Bg.ui(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        target.delete();
+                        return;
+                    }
+                    if (fOk) {
+                        pendingPhotoPath = target.getAbsolutePath();
+                        refreshReceipt();
+                    } else {
+                        target.delete();
+                        toast(R.string.tx_photo_error);
+                    }
+                });
+            });
+        }
+    }
+
+    private void cleanupDiscardedPhoto() {
+        if (savedSuccessfully) return;
+        if (pendingPhotoPath != null && !pendingPhotoPath.equals(originalPhotoPath)) {
+            File f = new File(pendingPhotoPath);
+            if (f.exists()) f.delete();
+        }
     }
 
     private void save() {
@@ -259,7 +485,10 @@ public class TransactionEditActivity extends BaseActivity {
             return;
         }
         final int cropId = crops.get(selectedCropIndex).id;
+        final String cropName = crops.get(selectedCropIndex).name;
         final String note = Fmt.clean(etNote.getText().toString());
+        final long finalDue = paymentPaid ? 0 : dueDate;
+        final String photoPath = pendingPhotoPath;
 
         if (isExpense) {
             Expense e = editingExpense != null ? editingExpense : new Expense();
@@ -269,11 +498,18 @@ public class TransactionEditActivity extends BaseActivity {
             e.date = date;
             e.paymentStatus = paymentPaid ? "paid" : "unpaid";
             e.note = note;
+            e.photoPath = photoPath;
+            e.dueDate = finalDue;
             Bg.io(() -> {
-                if (e.id == 0) dao.insertExpense(e);
+                long rowId = e.id == 0 ? dao.insertExpense(e) : e.id;
+                if (e.id == 0) e.id = (int) rowId;
                 else dao.updateExpense(e);
+                if (e.dueDate > 0) DueScheduler.schedule(getApplicationContext(), true, e.id, e.dueDate, cropName, e.amount);
+                else DueScheduler.cancel(getApplicationContext(), true, e.id);
+                cleanupOldPhoto();
                 Bg.ui(() -> {
                     if (isFinishing() || isDestroyed()) return;
+                    savedSuccessfully = true;
                     toast(R.string.saved);
                     finish();
                 });
@@ -289,16 +525,33 @@ public class TransactionEditActivity extends BaseActivity {
             inc.date = date;
             inc.paymentStatus = paymentPaid ? "paid" : "unpaid";
             inc.note = note;
+            inc.photoPath = photoPath;
+            inc.dueDate = finalDue;
             Bg.io(() -> {
-                if (inc.id == 0) dao.insertIncome(inc);
+                long rowId = inc.id == 0 ? dao.insertIncome(inc) : inc.id;
+                if (inc.id == 0) inc.id = (int) rowId;
                 else dao.updateIncome(inc);
+                if (inc.dueDate > 0) DueScheduler.schedule(getApplicationContext(), false, inc.id, inc.dueDate, cropName, inc.amount);
+                else DueScheduler.cancel(getApplicationContext(), false, inc.id);
+                cleanupOldPhoto();
                 Bg.ui(() -> {
                     if (isFinishing() || isDestroyed()) return;
+                    savedSuccessfully = true;
                     toast(R.string.saved);
                     finish();
                 });
             });
         }
+    }
+
+    private void cleanupOldPhoto() {
+        String nowPath = pendingPhotoPath;
+        if (!Fmt.isBlank(originalPhotoPath)
+                && (nowPath == null || !originalPhotoPath.equals(nowPath))) {
+            File old = new File(originalPhotoPath);
+            if (old.exists()) old.delete();
+        }
+        originalPhotoPath = nowPath;
     }
 
     // ------------------------------------------------------------------ Voice entry
@@ -441,6 +694,11 @@ public class TransactionEditActivity extends BaseActivity {
             recognizer = null;
         }
         listening = false;
+        if (!savedSuccessfully) cleanupDiscardedPhoto();
+        if (capturePhotoPath != null) {
+            File f = new File(capturePhotoPath);
+            if (f.exists() && !f.getAbsolutePath().equals(pendingPhotoPath)) f.delete();
+        }
         super.onDestroy();
     }
 }

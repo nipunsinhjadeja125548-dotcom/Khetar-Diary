@@ -31,13 +31,17 @@ public class MainActivity extends BaseActivity {
     private static final int[] ACTION_ICONS = {
             R.drawable.ic_home, R.drawable.ic_sprout, R.drawable.ic_expense, R.drawable.ic_income,
             R.drawable.ic_people, R.drawable.ic_history, R.drawable.ic_chart, R.drawable.ic_bell,
-            R.drawable.ic_camera, R.drawable.ic_cloud, R.drawable.ic_settings
+            R.drawable.ic_camera, R.drawable.ic_cloud, R.drawable.ic_settings,
+            R.drawable.ic_people, R.drawable.ic_calendar, R.drawable.ic_doc, R.drawable.ic_wallet,
+            R.drawable.ic_lock, R.drawable.ic_home, R.drawable.ic_cloud, R.drawable.ic_chart
     };
 
     private static final int[] ACTION_LABELS = {
             R.string.nav_farms, R.string.nav_crops, R.string.nav_expenses, R.string.nav_income,
             R.string.nav_labour, R.string.nav_history, R.string.nav_report, R.string.nav_reminders,
-            R.string.nav_photos, R.string.nav_backup, R.string.nav_settings
+            R.string.nav_photos, R.string.nav_backup, R.string.nav_settings,
+            R.string.nav_ledger, R.string.nav_calendar, R.string.nav_stock, R.string.nav_loans,
+            R.string.nav_insurance, R.string.nav_lease, R.string.nav_online, R.string.nav_charts
     };
 
     private TextView tvNet, tvNetStatus, tvIncome, tvExpense, tvNoReminders, tvNoActivity;
@@ -147,8 +151,32 @@ public class MainActivity extends BaseActivity {
                 startActivity(new Intent(this, BackupRestoreActivity.class));
                 break;
             case 10:
-            default:
                 startActivity(new Intent(this, SettingsActivity.class));
+                break;
+            case 11:
+                startActivity(new Intent(this, PartyListActivity.class));
+                break;
+            case 12:
+                startActivity(new Intent(this, CalendarActivity.class));
+                break;
+            case 13:
+                startActivity(new Intent(this, StockListActivity.class));
+                break;
+            case 14:
+                startActivity(new Intent(this, LoanListActivity.class));
+                break;
+            case 15:
+                startActivity(new Intent(this, InsuranceActivity.class));
+                break;
+            case 16:
+                startActivity(new Intent(this, LeaseListActivity.class));
+                break;
+            case 17:
+                startActivity(new Intent(this, OnlineActivity.class));
+                break;
+            case 18:
+            default:
+                startActivity(new Intent(this, ChartsActivity.class));
                 break;
         }
     }
@@ -161,6 +189,7 @@ public class MainActivity extends BaseActivity {
 
     private void load() {
         Bg.io(() -> {
+            com.khetardiary.app.util.AutoBackup.runIfDue(getApplicationContext());
             ReportData rd = ReportData.load(dao, null);
             List<ReminderItem> upcoming = dao.getUpcomingReminders(System.currentTimeMillis(), 3);
             boolean noFarms = dao.getAllFarms().isEmpty();

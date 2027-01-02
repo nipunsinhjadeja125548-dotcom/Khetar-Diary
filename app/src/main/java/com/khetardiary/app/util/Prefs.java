@@ -13,6 +13,13 @@ public final class Prefs {
     private static final String KEY_THEME = "theme";
     private static final String KEY_PIN_HASH = "pin_hash";
     private static final String KEY_BG_AT = "background_at";
+    private static final String KEY_AUTO_BACKUP = "auto_backup";
+    private static final String KEY_BACKUP_TREE = "backup_tree_uri";
+    private static final String KEY_LAST_AUTO_BACKUP = "last_auto_backup_day";
+    private static final String KEY_WEATHER_CITY = "weather_city";
+    private static final String KEY_MANDI_COMMODITY = "mandi_commodity";
+    private static final String KEY_MANDI_STATE = "mandi_state";
+    private static final String KEY_MANDI_DISTRICT = "mandi_district";
 
     public static final int THEME_SYSTEM = 0;
     public static final int THEME_LIGHT = 1;
@@ -71,6 +78,66 @@ public final class Prefs {
 
     public static void setBackgroundAt(Context c, long ms) {
         sp(c).edit().putLong(KEY_BG_AT, ms).apply();
+    }
+
+    // ------------------------------------------------------------ Auto backup
+
+    public static boolean isAutoBackupEnabled(Context c) {
+        return sp(c).getBoolean(KEY_AUTO_BACKUP, false);
+    }
+
+    public static void setAutoBackupEnabled(Context c, boolean enabled) {
+        sp(c).edit().putBoolean(KEY_AUTO_BACKUP, enabled).apply();
+    }
+
+    public static String getBackupTreeUri(Context c) {
+        return sp(c).getString(KEY_BACKUP_TREE, "");
+    }
+
+    public static void setBackupTreeUri(Context c, String uri) {
+        sp(c).edit().putString(KEY_BACKUP_TREE, uri == null ? "" : uri).apply();
+    }
+
+    public static String getLastAutoBackupDay(Context c) {
+        return sp(c).getString(KEY_LAST_AUTO_BACKUP, "");
+    }
+
+    public static void setLastAutoBackupDay(Context c, String day) {
+        sp(c).edit().putString(KEY_LAST_AUTO_BACKUP, day).apply();
+    }
+
+    // ------------------------------------------------------------ Online module
+
+    public static String getWeatherCity(Context c) {
+        return sp(c).getString(KEY_WEATHER_CITY, "Rajkot");
+    }
+
+    public static void setWeatherCity(Context c, String city) {
+        sp(c).edit().putString(KEY_WEATHER_CITY, city == null ? "" : city.trim()).apply();
+    }
+
+    public static String getMandiCommodity(Context c) {
+        return sp(c).getString(KEY_MANDI_COMMODITY, "Cotton");
+    }
+
+    public static void setMandiCommodity(Context c, String s) {
+        sp(c).edit().putString(KEY_MANDI_COMMODITY, s == null ? "" : s).apply();
+    }
+
+    public static String getMandiState(Context c) {
+        return sp(c).getString(KEY_MANDI_STATE, "Gujarat");
+    }
+
+    public static void setMandiState(Context c, String s) {
+        sp(c).edit().putString(KEY_MANDI_STATE, s == null ? "" : s).apply();
+    }
+
+    public static String getMandiDistrict(Context c) {
+        return sp(c).getString(KEY_MANDI_DISTRICT, "");
+    }
+
+    public static void setMandiDistrict(Context c, String s) {
+        sp(c).edit().putString(KEY_MANDI_DISTRICT, s == null ? "" : s).apply();
     }
 
     private static String sha256(String s) {

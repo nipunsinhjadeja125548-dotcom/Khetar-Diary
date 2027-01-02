@@ -39,11 +39,11 @@ public class SettingsActivity extends BaseActivity {
 
         // ---- initial state
         binding = true;
-        if ("gu".equals(Prefs.getLanguage(this))) {
-            ((android.widget.RadioButton) findViewById(R.id.rbGujarati)).setChecked(true);
-        } else {
-            ((android.widget.RadioButton) findViewById(R.id.rbEnglish)).setChecked(true);
-        }
+        String langNow = Prefs.getLanguage(this);
+        int langId = "gu".equals(langNow) ? R.id.rbGujarati
+                : "hi".equals(langNow) ? R.id.rbHindi
+                : "mr".equals(langNow) ? R.id.rbMarathi : R.id.rbEnglish;
+        ((android.widget.RadioButton) findViewById(langId)).setChecked(true);
         int theme = Prefs.getTheme(this);
         int themeId = theme == Prefs.THEME_LIGHT ? R.id.rbThemeLight
                 : theme == Prefs.THEME_DARK ? R.id.rbThemeDark : R.id.rbThemeSystem;
@@ -53,7 +53,9 @@ public class SettingsActivity extends BaseActivity {
         // ---- language
         rgLanguage.setOnCheckedChangeListener((group, checkedId) -> {
             if (binding) return;
-            String lang = checkedId == R.id.rbGujarati ? "gu" : "en";
+            String lang = checkedId == R.id.rbGujarati ? "gu"
+                    : checkedId == R.id.rbHindi ? "hi"
+                    : checkedId == R.id.rbMarathi ? "mr" : "en";
             if (lang.equals(Prefs.getLanguage(this))) return;
             Prefs.setLanguage(this, lang);
             Intent i = new Intent(this, MainActivity.class);

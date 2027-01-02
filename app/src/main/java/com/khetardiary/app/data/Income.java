@@ -26,4 +26,10 @@ public class Income {
     @ColumnInfo(name = "payment_status", defaultValue = "'paid'")
     public String paymentStatus = "paid";
     public String note;
+    /** Local path of the bill / receipt photo (nullable). */
+    @ColumnInfo(name = "photo_path")
+    public String photoPath;
+    /** Reminder time for pending payment (0 = none). */
+    @ColumnInfo(name = "due_date")
+    public long dueDate;
 }

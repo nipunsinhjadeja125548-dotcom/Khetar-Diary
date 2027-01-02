@@ -27,6 +27,8 @@ public class SplashActivity extends BaseActivity {
         View langBox = findViewById(R.id.langBox);
         MaterialButton btnEnglish = findViewById(R.id.btnEnglish);
         MaterialButton btnGujarati = findViewById(R.id.btnGujarati);
+        MaterialButton btnHindi = findViewById(R.id.btnHindi);
+        MaterialButton btnMarathi = findViewById(R.id.btnMarathi);
         MaterialButton btnContinue = findViewById(R.id.btnContinue);
 
         if (Prefs.hasLanguage(this)) {
@@ -36,14 +38,22 @@ public class SplashActivity extends BaseActivity {
         }
 
         selected = "en";
-        updateSelection(btnEnglish, btnGujarati);
+        updateSelection(btnEnglish, btnGujarati, btnHindi, btnMarathi);
         btnEnglish.setOnClickListener(v -> {
             selected = "en";
-            updateSelection(btnEnglish, btnGujarati);
+            updateSelection(btnEnglish, btnGujarati, btnHindi, btnMarathi);
         });
         btnGujarati.setOnClickListener(v -> {
             selected = "gu";
-            updateSelection(btnEnglish, btnGujarati);
+            updateSelection(btnEnglish, btnGujarati, btnHindi, btnMarathi);
+        });
+        btnHindi.setOnClickListener(v -> {
+            selected = "hi";
+            updateSelection(btnEnglish, btnGujarati, btnHindi, btnMarathi);
+        });
+        btnMarathi.setOnClickListener(v -> {
+            selected = "mr";
+            updateSelection(btnEnglish, btnGujarati, btnHindi, btnMarathi);
         });
         btnContinue.setOnClickListener(v -> {
             Prefs.setLanguage(this, selected);
@@ -51,9 +61,12 @@ public class SplashActivity extends BaseActivity {
         });
     }
 
-    private void updateSelection(MaterialButton en, MaterialButton gu) {
+    private void updateSelection(MaterialButton en, MaterialButton gu,
+                                 MaterialButton hi, MaterialButton mr) {
         en.setAlpha("en".equals(selected) ? 1f : 0.55f);
         gu.setAlpha("gu".equals(selected) ? 1f : 0.55f);
+        hi.setAlpha("hi".equals(selected) ? 1f : 0.55f);
+        mr.setAlpha("mr".equals(selected) ? 1f : 0.55f);
     }
 
     private void openMain() {

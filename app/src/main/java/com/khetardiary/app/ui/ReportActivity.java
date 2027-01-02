@@ -48,7 +48,7 @@ public class ReportActivity extends BaseActivity {
     private LinearLayout breakdownContainer, cropwiseContainer, partnersContainer, monthlyContainer;
     private View cardCropwise, tvNoCrops;
     private MaterialCardView cardBhagiya;
-    private MaterialButton btnAddPartner, btnSharePdf, btnShareText;
+    private MaterialButton btnAddPartner, btnSharePdf, btnShareText, btnShareWhatsapp;
     private TextView tvNoPartners, tvBhagiyaHint;
 
     private int selectedCropId = 0;
@@ -89,6 +89,7 @@ public class ReportActivity extends BaseActivity {
         tvBhagiyaHint = findViewById(R.id.tvBhagiyaHint);
         btnSharePdf = findViewById(R.id.btnSharePdf);
         btnShareText = findViewById(R.id.btnShareText);
+        btnShareWhatsapp = findViewById(R.id.btnShareWhatsapp);
 
         actReportCrop.setInputType(InputType.TYPE_NULL);
         actReportCrop.setOnItemClickListener((p, v, pos, id) -> {
@@ -109,6 +110,7 @@ public class ReportActivity extends BaseActivity {
         });
         btnSharePdf.setOnClickListener(v -> sharePdfClicked());
         btnShareText.setOnClickListener(v -> shareTextClicked());
+        btnShareWhatsapp.setOnClickListener(v -> shareWhatsApp());
     }
 
     @Override
@@ -459,8 +461,43 @@ public class ReportActivity extends BaseActivity {
     }
 
     private void shareTextClicked() {
+        String text = buildReportText();
+        if (text == null) return;
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_header));
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            startActivity(Intent.createChooser(send, getString(R.string.report_choose_share)));
+        } catch (Exception e) {
+            toast(R.string.error_generic);
+        }
+    }
+
+    private void shareWhatsApp() {
+        String text = buildReportText();
+        if (text == null) return;
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.setPackage("com.whatsapp");
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            startActivity(send);
+        } catch (Exception e) {
+            try {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                startActivity(Intent.createChooser(send, getString(R.string.report_share_whatsapp)));
+            } catch (Exception e2) {
+                toast(R.string.error_generic);
+            }
+        }
+    }
+
+    private String buildReportText() {
         ReportData rd = lastData;
-        if (rd == null) return;
+        if (rd == null) return null;
         StringBuilder sb = new StringBuilder();
         sb.append(getString(R.string.share_header)).append("\n\n");
         boolean single = selectedCropId != 0 && rd.crops.size() == 1;
@@ -494,16 +531,7 @@ public class ReportActivity extends BaseActivity {
             }
         }
         sb.append("\n").append(getString(R.string.share_footer));
-
-        try {
-            Intent send = new Intent(Intent.ACTION_SEND);
-            send.setType("text/plain");
-            send.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_header));
-            send.putExtra(Intent.EXTRA_TEXT, sb.toString());
-            startActivity(Intent.createChooser(send, getString(R.string.report_choose_share)));
-        } catch (Exception e) {
-            toast(R.string.error_generic);
-        }
+        return sb.toString();
     }
 
     private void appendCropSummary(StringBuilder sb, ReportData.CropTotals t, boolean withPartners) {

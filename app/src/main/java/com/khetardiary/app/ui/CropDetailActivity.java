@@ -22,7 +22,7 @@ public class CropDetailActivity extends BaseActivity {
     private int cropId;
     private Crop crop;
 
-    private TextView tvCropName, tvCropMeta, tvIncome, tvExpense, tvNet, tvWages, tvExpensesSub, tvIncomeSub;
+    private TextView tvCropName, tvCropMeta, tvIncome, tvExpense, tvNet, tvWages, tvExpensesSub, tvIncomeSub, tvBudget;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,6 +39,12 @@ public class CropDetailActivity extends BaseActivity {
         tvWages = findViewById(R.id.tvWages);
         tvExpensesSub = findViewById(R.id.tvExpensesSub);
         tvIncomeSub = findViewById(R.id.tvIncomeSub);
+        tvBudget = findViewById(R.id.tvBudget);
+        tvBudget.setOnClickListener(v -> {
+            Intent i = new Intent(this, AddCropActivity.class);
+            i.putExtra(AddCropActivity.EXTRA_CROP_ID, cropId);
+            startActivity(i);
+        });
 
         findViewById(R.id.rowExpenses).setOnClickListener(v -> {
             Intent i = new Intent(this, TransactionListActivity.class);
@@ -138,5 +144,17 @@ public class CropDetailActivity extends BaseActivity {
         tvWages.setText(getString(R.string.detail_wages_short, Fmt.money(rd.wages)));
         tvExpensesSub.setText(getString(R.string.detail_entries, expCount));
         tvIncomeSub.setText(getString(R.string.detail_entries, incCount));
+
+        if (c.budget > 0) {
+            double pct = rd.totalExpense * 100.0 / c.budget;
+            String txt = getString(R.string.crop_budget_used, Fmt.money(c.budget),
+                    Fmt.money(rd.totalExpense), Fmt.percent(pct));
+            if (rd.totalExpense > c.budget) txt += " • " + getString(R.string.crop_budget_over);
+            tvBudget.setText(txt);
+            tvBudget.setVisibility(TextView.VISIBLE);
+        } else {
+            tvBudget.setText(R.string.crop_budget);
+            tvBudget.setVisibility(TextView.VISIBLE);
+        }
     }
 }
